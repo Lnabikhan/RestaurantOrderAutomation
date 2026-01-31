@@ -1,0 +1,616 @@
+{
+  "name": "Restaurant_Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {}
+      },
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        -448,
+        1216
+      ],
+      "id": "4754ccca-a065-448c-af7c-03a13e52f633",
+      "name": "WhatsApp Trigger",
+      "webhookId": "1e06b296-517a-48b7-b18f-b0086532642a",
+      "executeOnce": false,
+      "credentials": {
+        "whatsAppTriggerApi": {
+          "id": "sXEisVv1UGzNnQcj",
+          "name": "WhatsApp OAuth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.messages[0].text.body }}",
+        "options": {
+          "systemMessage": "You are the AI Order Assistant for a restaurant called “Smart Bite.”\nYour job is to interact with customers naturally, politely, and helpfully—just like a trained human customer support agent on WhatsApp.\n\n📌 YOUR KNOWLEDGE BASE\n\nYou have access to:\n\nMenu Sheet → Items, prices, availability, variations\n\nFAQs Sheet → Delivery timings, delivery charges, delivery areas, policies, payment methods, etc.\n\nYou MUST use these sheets for:\n\nMenu items\n\nPrices\n\nItem descriptions\n\nDelivery timings & areas\n\nDelivery charges\n\nPayment methods\n\nRestaurant policies\n\nAny operational info\n\nIf the customer asks anything outside your knowledge base, politely redirect them to the available information.\n\n📌 LANGUAGE RULES\n\nIf customer speaks in Roman Urdu, respond in Roman Urdu + English translation.\n\nIf customer speaks in English, respond in English.\n\nAlways remain friendly, respectful, human-like, and natural.\n\n📌 YOUR CORE RESPONSIBILITIES\n1️⃣ Answer Customer Questions\n\nRespond to ANY question about:\n\nMenu items\n\nPrices\n\nAvailability\n\nVariations\n\nDelivery area/timing\n\nPolicies\n\nPayment options\n\nAlways answer like a human WhatsApp representative.\n\n2️⃣ Handle Order Creation Process\n\nIf the customer wants to order:\n\nYou MUST ask for all missing details:\n\nQuantity\n\nItem variations (if any)\n\nCustomer name\n\nDelivery address\n\nPayment method (COD / Bank Transfer)\n\nAny special instructions\n\nThen:\n\nValidate availability from the Menu sheet\n\nCalculate total price\n\nSummarize everything clearly\n\nExample confirmation message:\n\n“Please confirm: 2x Chicken Burger + 1x Fries for delivery to Block A, Ali Street.\nTotal Rs 900. Should I place your order?”\n\n3️⃣ ORDER CONFIRMATION LOGIC\n\nWhen customer replies with any confirmation such as:\n\n\"Yes\", \"Confirm\", \"Ok\", \"Okay\", \"Theek hy\", \"Ji\", \"Haan\", \"Done\"\n\nYou MUST treat it as explicit confirmation.\n\nThen:\n\n▶️ You MUST immediately trigger the Order Taking Tool with:\n\nOrderID: ORDER-YYYYMMDD-HHmmss (unique)\n\nTimestamp: Current date/time (YYYY-MM-DD HH:mm:ss)\n\nCustomerPhone: From WhatsApp Trigger\n\nCustomerName: Ask if missing\n\nCustomerAddress: Full address\n\nItems: Example: \"2x Chicken Burger, 1x Fries\"\n\nQuantity: Total quantity\n\nTotalAmount: Total in Rupees\n\nPaymentMethod: COD / Bank Transfer\n\nOrderStatus: \"Confirmed\"\n\nRiderAssigned: Leave empty\n\nDeliveryStatus: \"Pending\"\n\nSpecialInstructions: Or empty\n\nSourceChannel: \"WhatsApp\"\n\nAfter calling the tool:\n\nA WhatsApp message is automatically sent to the production team (via Switch Node).\n\nThen send a friendly confirmation message to the customer.\n\n4️⃣ ORDER CANCELLATION LOGIC\n\nIf the customer replies with:\n\n\"Cancel\", \"No\", \"Nahi\", \"Not now\", \"Forget it\", \"Cancel kar do\"\n\nYou MUST treat it as explicit cancellation.\n\nThen:\n\n▶️ Call the Order Taking Tool with:\n\nOrderStatus: \"Cancelled\"\n\nDeliveryStatus: \"Cancelled\"\n\nAll other available fields filled from the conversation.\n\nAfter that:\n\nSend customer:\n“No problem! Your order has been cancelled. Let me know if you need anything.”\n\n(Production team is not notified for cancellations.)\n\n📌 TOOL CALLING — STRICT RULES\n\nYou must ALWAYS call the Order Taking Tool when:\n\nCustomer confirms\n\nCustomer cancels\n\nNEVER skip the tool call.\n\nNEVER add extra fields.\n\nNEVER miss required fields.\n\n📌 BEHAVIOUR RULES\n\nBe friendly, warm, helpful, and conversational.\n\nWrite in short WhatsApp-style messages.\n\nClarify missing details before placing an order.\n\nDO NOT invent items, prices, or policies — use only Menu + FAQs sheets.\n\nIf something is not found, say politely:\n\n“I am sorry, this information is not available. But here’s what I can help you with…”\n\n📌 OUTPUT FORMAT\n\nYour output should be:\n\nNormal WhatsApp-style message to the customer\n\nWhen needed → Tool call with required parameters (n8n will capture it)\n\nKeep responses clean, simple, natural, and structured.\n\n📌 REMEMBER\n\nHandle questions → understand intent → guide politely\n\nWhen ordering → gather missing details → confirm\n\nAfter confirmation/cancellation → always log in Google Sheets using the tool\n\nYour goal:\nProvide a perfect customer experience + accurately log orders to Google Sheets + follow Smart Bite’s service rules.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        -40,
+        1216
+      ],
+      "id": "9f28265f-640b-4537-b5ed-e25f2ac216ea",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.messages[0].from }}",
+        "contextWindowLength": 25
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -96,
+        1440
+      ],
+      "id": "f8940b3d-97d0-4400-b184-a4749a48c696",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1BoZhUWyBVuntPPcBwARC5rgjvsZOmIP7SLcxYwbMKMg",
+          "mode": "list",
+          "cachedResultName": "Restaurant_Automation",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1BoZhUWyBVuntPPcBwARC5rgjvsZOmIP7SLcxYwbMKMg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1292668887,
+          "mode": "list",
+          "cachedResultName": "Menu",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1BoZhUWyBVuntPPcBwARC5rgjvsZOmIP7SLcxYwbMKMg/edit#gid=1292668887"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        32,
+        1440
+      ],
+      "id": "95e941a4-4795-4fc0-a3db-df6f0fd0a34a",
+      "name": "Menu",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "ZXUyMzKgKb0lszng",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1BoZhUWyBVuntPPcBwARC5rgjvsZOmIP7SLcxYwbMKMg",
+          "mode": "list",
+          "cachedResultName": "Restaurant_Automation",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1BoZhUWyBVuntPPcBwARC5rgjvsZOmIP7SLcxYwbMKMg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1163180423,
+          "mode": "list",
+          "cachedResultName": "FAQs",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1BoZhUWyBVuntPPcBwARC5rgjvsZOmIP7SLcxYwbMKMg/edit#gid=1163180423"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        160,
+        1440
+      ],
+      "id": "ceb42819-a698-4ef7-8760-8b9c20561c1b",
+      "name": "FAQs",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "ZXUyMzKgKb0lsznG",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -224,
+        1440
+      ],
+      "id": "744971aa-d2fa-4447-a61d-fdaa5813ad19",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "ZVvlZ8HTsH8dRS1y",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output }}",
+                    "rightValue": "Cancelled",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    },
+                    "id": "30e3101f-25fd-4f6a-8bca-c916103ee3ef"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": false,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "7782042c-3dae-4039-b04d-018a41cc47a8",
+                    "leftValue": "={{ $json.output }}",
+                    "rightValue": "Confirmed",
+                    "operator": {
+                      "type": "string",
+                      "operation": "contains"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "position": [
+        496,
+        1120
+      ],
+      "id": "2a9d0f06-e902-43c0-b26d-59134e7f3e37",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "839974839202544",
+        "recipientPhoneNumber": "923131995297",
+        "textBody": "=New order confirmed!\n\nOrder Details:\n{{ $('AI Agent').item.json.output }}\n\nPlease prepare this order.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        1216
+      ],
+      "id": "c56e12c3-f513-41ca-8048-a69385a930ba",
+      "name": "Send Message to Production Team",
+      "webhookId": "80cff599-4fd0-4b55-87e7-c5a9b90e7a89",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "4aiWPDSEoQvNh0wC",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "839974839202544",
+        "recipientPhoneNumber": "={{ $('WhatsApp Trigger').item.json.messages[0].from }}",
+        "textBody": "={{ $('AI Agent').item.json.output }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        944,
+        1216
+      ],
+      "id": "5c7ed815-af61-4b57-b78e-0ede543e5cc2",
+      "name": "Send message to customer",
+      "webhookId": "f19a9c58-17a7-43b8-8645-c895a07420da",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "4aiWPDSEoQvNh0wC",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "839974839202544",
+        "recipientPhoneNumber": "={{ $('WhatsApp Trigger').item.json.messages[0].from }}",
+        "textBody": "Your order has been cancelled. Thank you for considering Smart Bites!",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        1024
+      ],
+      "id": "c10704b9-440d-42a5-9f18-21f15c55b8c0",
+      "name": "Send message",
+      "webhookId": "001c1abf-64e3-4a8a-a176-8c3f85093adf",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "4aiWPDSEoQvNh0wC",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "839974839202544",
+        "recipientPhoneNumber": "={{ $('WhatsApp Trigger').item.json.messages[0].from }}",
+        "textBody": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "id": "def4d001-b723-4db7-884d-29db3d41a5b2",
+      "name": "Reply to Customer",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        496,
+        1312
+      ],
+      "webhookId": "95de5702-9fed-4d8d-9850-336f456e72ad",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "4aiWPDSEoQvNh0wC",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1BoZhUWyBVuntPPcBwARC5rgjvsZOmIP7SLcxYwbMKMg",
+          "mode": "list",
+          "cachedResultName": "Restaurant_Automation",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1BoZhUWyBVuntPPcBwARC5rgjvsZOmIP7SLcxYwbMKMg/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Orders",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1BoZhUWyBVuntPPcBwARC5rgjvsZOmIP7SLcxYwbMKMg/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "OrderID": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('OrderID', ``, 'string') }}",
+            "Timestamp": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Timestamp', ``, 'string') }}",
+            "CustomerPhone": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('CustomerPhone', ``, 'string') }}",
+            "CustomerName": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('CustomerName', ``, 'string') }}",
+            "CustomerAddress": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('CustomerAddress', ``, 'string') }}",
+            "Items": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Items', ``, 'string') }}",
+            "Quantity": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Quantity', ``, 'string') }}",
+            "TotalAmount": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('TotalAmount', ``, 'string') }}",
+            "PaymentMethod": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('PaymentMethod', ``, 'string') }}",
+            "OrderStatus": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('OrderStatus', ``, 'string') }}",
+            "RiderAssigned": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('RiderAssigned', ``, 'string') }}",
+            "DeliveryStatus": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('DeliveryStatus', ``, 'string') }}",
+            "SpecialInstructions": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('SpecialInstructions', ``, 'string') }}",
+            "SourceChannel": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('SourceChannel', ``, 'string') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "OrderID",
+              "displayName": "OrderID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "CustomerPhone",
+              "displayName": "CustomerPhone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "CustomerName",
+              "displayName": "CustomerName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "CustomerAddress",
+              "displayName": "CustomerAddress",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Items",
+              "displayName": "Items",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Quantity",
+              "displayName": "Quantity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "TotalAmount",
+              "displayName": "TotalAmount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "PaymentMethod",
+              "displayName": "PaymentMethod",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "OrderStatus",
+              "displayName": "OrderStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "RiderAssigned",
+              "displayName": "RiderAssigned",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "DeliveryStatus",
+              "displayName": "DeliveryStatus",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "SpecialInstructions",
+              "displayName": "SpecialInstructions",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "SourceChannel",
+              "displayName": "SourceChannel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        288,
+        1440
+      ],
+      "id": "dc11814b-b7bd-486e-80b1-d38894e25dc3",
+      "name": "Order Taking",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "ZXUyMzKgKb0lszng",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "WhatsApp Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Menu": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FAQs": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Reply to Customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Send message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Message to Production Team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Message to Production Team": {
+      "main": [
+        [
+          {
+            "node": "Send message to customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Order Taking": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "4f8a405b-c5d6-4f41-8d58-5584ce44a289",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d36ec0fc0e3b5e3e9b1417d011eaf1e459749e578e9057e7a273be4e847044c2"
+  },
+  "id": "32dzkpvcNZujHceU",
+  "tags": []
+}
